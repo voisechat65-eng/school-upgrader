@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Школьный Апгрейдер</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: #0f1117; color: #fff; min-height: 100vh; padding: 16px; padding-bottom: 40px; }
+  .top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
+  .stat { background: #1a1d27; border: 1px solid #2a2e3d; border-radius: 12px; padding: 8px 12px; font-size: 13px; flex: 1; text-align: center; }
+  .card { background: #1a1d27; border: 1px solid #2a2e3d; border-radius: 18px; padding: 20px; margin-bottom: 12px; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  h1 { font-size: 22px; margin-bottom: 8px; }
+  h2 { font-size: 18px; margin-bottom: 16px; }
+  p { color: #aeb4c4; line-height: 1.5; margin-bottom: 16px; font-size: 15px; }
+  .btn { display: block; width: 100%; padding: 14px; margin-bottom: 10px; border: none; border-radius: 12px; background: #2a2e3d; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; transition: transform 0.1s; }
+  .btn:active { transform: scale(0.97); }
+  .btn.p { background: linear-gradient(90deg, #3b82f6, #8b5cf6); }
+  .btn.g { background: linear-gradient(90deg, #22c55e, #16a34a); }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grade { font-size: 64px; font-weight: 800; text-align: center; margin: 10px 0; }
+  .g5 { color: #22c55e; } .g4 { color: #3b82f6; } .g3 { color: #eab308; } .g2 { color: #ef4444; }
+  .ww { display: flex; justify-content: center; margin: 20px 0; position: relative; height: 200px; }
+  .wheel { width: 180px; height: 180px; border-radius: 50%; background: conic-gradient(#22c55e 0deg 120deg, #3b82f6 120deg 240deg, #a855f7 240deg 360deg); transition: transform 4s cubic-bezier(0.15, 0.9, 0.2, 1); border: 6px solid #2a2e3d; position: relative; }
+  .wheel::after { content: ''; position: absolute; inset: 30px; background: #1a1d27; border-radius: 50%; }
+  .pt { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 20px solid #fff; z-index: 2; }
+  .lbl { position: absolute; font-weight: 800; font-size: 16px; z-index: 3; }
+  .lbl-1 { top: 40px; left: 50%; transform: translateX(-50%); color: #fff; }
+  .lbl-2 { bottom: 40px; left: 20px; color: #fff; }
+  .lbl-3 { bottom: 40px; right: 20px; color: #fff; }
+  .hidden { display: none !important; }
+  .flash { animation: pop 0.4s; }
+  @keyframes pop { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+</style>
+</head>
+<body>
+
+  <div class="top">
+    <div class="stat">💰 <span id="coins">0</span></div>
+    <div class="stat">📚 <span id="lessons">0</span></div>
+    <div class="stat">⭐ <span id="avg">0.00</span></div>
+  </div>
+
+  <!-- ГЛАВНОЕ МЕНЮ -->
+  <div id="scr-menu" class="card">
+    <h1>🎓 Школьный Апгрейдер</h1>
+    <p>Отвечай на вопросы учителя, получай оценки и крути колесо, чтобы их улучшить!</p>
+    <button class="btn p" onclick="go('scr-subject')">📚 Начать урок</button>
+    <button class="btn" onclick="showGrades()">📊 Мои оценки</button>
+  </div>
+
+  <!-- ВЫБОР ПРЕДМЕТА -->
+  <div id="scr-subject" class="card hidden">
+    <h2>Выбери предмет</h2>
+    <div class="grid">
+      <button class="btn" onclick="startLesson('math')">🔢 Математика</button>
+      <button class="btn" onclick="startLesson('rus')">📖 Русский</button>
+      <button class="btn" onclick="startLesson('phys')">⚛️ Физика</button>
+      <button class="btn" onclick="startLesson('hist')">🏛 История</button>
+    </div>
+    <button class="btn" onclick="go('scr-menu')">◀️ Назад</button>
+  </div>
+
+  <!-- ВОПРОС -->
+  <div id="scr-question" class="card hidden">
+    <p id="teacher"></p>
+    <h2 id="qtext"></h2>
+    <div id="opts"></div>
+  </div>
+
+  <!-- РЕЗУЛЬТАТ + КОЛЕСО -->
+  <div id="scr-result" class="card hidden">
+    <h2 id="fb"></h2>
+    <div class="grade" id="gradeBig">?</div>
+    <p id="reward"></p>
+    <div class="ww">
+      <div class="pt"></div>
+      <div class="wheel" id="wheel">
+        <div class="lbl lbl-1">+3</div>
+        <div class="lbl lbl-2">+1</div>
+        <div class="lbl lbl-3">+2</div>
+      </div>
+    </div>
+    <button class="btn g" id="spinBtn" onclick="spin()">🎰 Крутить колесо (10💰)</button>
+    <button class="btn" onclick="finishLesson()">❌ Оставить оценку</button>
+  </div>
+
+  <!-- ОЦЕНКИ -->
+  <div id="scr-grades" class="card hidden">
+    <h2>📊 Твой аттестат</h2>
+    <p id="gradesList"></p>
+    <button class="btn" onclick="go('scr-menu')">◀️ Назад</button>
+  </div>
+
+<script>
+  const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+  if (tg) { tg.ready(); tg.expand(); }
+
+  // Настройки колеса: +1 (60%), +2 (30%), +3 (10%)
+  const WHEEL = [ {add:1, w:60}, {add:2, w:30}, {add:3, w:10} ];
+  const SPIN_COST = 10;
+
+  const QUESTIONS = {
+    math: [ {q:"7 × 8 = ?", a:"56", o:["54","56","58","62"]},
+            {q:"√144 = ?", a:"12", o:["11","12","13","14"]},
+            {q:"15% от 200 = ?", a:"30", o:["25","30","35","40"]},
+            {q:"2x+5=15, x=?", a:"5", o:["3","5","7","10"]} ],
+    rus: [ {q:"Как правильно?", a:"положить", o:["положить","полажить"]},
+           {q:"Падежей в русском?", a:"6", o:["5","6","7","8"]},
+           {q:"Существительное?", a:"книга", o:["бежать","книга","красивый"]} ],
+    phys: [ {q:"Единица силы?", a:"Ньютон", o:["Ватт","Ньютон","Джоуль","Паскаль"]},
+            {q:"Формула силы?", a:"F=ma", o:["F=mv","F=ma","F=mg"]} ],
+    hist: [ {q:"Куликовская битва?", a:"1380", o:["1240","1380","1480","1612"]},
+            {q:"Отмена крепостного права?", a:"1861", o:["1812","1861","1905"]} ]
+  };
+  const NAMES = {math:"🔢 Математика", rus:"📖 Русский", phys:"⚛️ Физика", hist:"🏛 История"};
+
+  // Сохранение
+  let S = JSON.parse(localStorage.getItem('schoolbot_save') || '{"coins":50,"grades":[],"lessons":0}');
+  function save() { localStorage.setItem('schoolbot_save', JSON.stringify(S)); render(); }
+  function render() { 
+    document.getElementById('coins').textContent = S.coins; 
+    document.getElementById('lessons').textContent = S.lessons; 
+    document.getElementById('avg').textContent = S.grades.length ? (S.grades.reduce((a,b)=>a+b,0)/S.grades.length).toFixed(2) : '0.00'; 
+  }
+  render();
+
+  function go(id) { 
+    document.querySelectorAll('.card').forEach(c => c.classList.add('hidden')); 
+    document.getElementById(id).classList.remove('hidden'); 
+  }
+
+  let cur = {};
+  function startLesson(sub) {
+    cur.subject = sub; 
+    cur.q = QUESTIONS[sub][Math.floor(Math.random() * QUESTIONS[sub].length)];
+    document.getElementById('teacher').textContent = "👨‍🏫 Учитель (" + NAMES[sub] + "):"; 
+    document.getElementById('qtext').textContent = "❓ " + cur.q.q;
+    document.getElementById('opts').innerHTML = cur.q.o.map((o, i) => `<button class="btn" onclick="answer(${i})">${o}</button>`).join('');
+    go('scr-question');
+  }
+
+  function answer(i) {
+    const chosen = cur.q.o[i]; 
+    let g, fb;
+    if (chosen === cur.q.a) { g = 5; fb = "🎉 Отлично!"; }
+    else if (i === 1 || i === cur.q.o.length - 2) { g = Math.random() < 0.5 ? 3 : 4; fb = "😐 Почти!"; }
+    else { g = 2; fb = "😞 Неправильно!"; }
+    
+    cur.grade = g; 
+    S.grades.push(g); 
+    S.lessons++; 
+    S.coins += g * 3; 
+    save();
+    
+    document.getElementById('fb').textContent = fb; 
+    document.getElementById('gradeBig').textContent = g; 
+    document.getElementById('gradeBig').className = 'grade g' + g; 
+    document.getElementById('gradeBig').classList.add('flash');
+    document.getElementById('reward').textContent = `Правильный ответ: ${cur.q.a}  •  +${g * 3}💰`;
+    
+    // Сброс колеса
+    const wheel = document.getElementById('wheel');
+    wheel.style.transition = 'none'; 
+    wheel.style.transform = 'rotate(0deg)';
+    document.getElementById('spinBtn').style.display = 'block'; 
+    go('scr-result');
+  }
+
+  function spin() {
+    if (S.coins < SPIN_COST) { 
+      if(tg) tg.showAlert('Не хватает монет! Нужно ' + SPIN_COST + '💰');
+      else alert('Не хватает монет!');
+      return; 
+    }
+    S.coins -= SPIN_COST; 
+    save(); 
+    document.getElementById('spinBtn').style.display = 'none';
+    
+    // Выбор сектора по весам
+    const total = WHEEL.reduce((s, x) => s + x.w, 0); 
+    let r = Math.random() * total, idx = 0;
+    for (let k = 0; k < WHEEL.length; k++) { 
+      if (r < WHEEL[k].w) { idx = k; break; } 
+      r -= WHEEL[k].w; 
+    }
+    
+    const newG = Math.min(cur.grade + WHEEL[idx].add, 5);
+    
+    // Поворот колеса (сектора: 0-120(+1), 120-240(+2), 240-360(+3))
+    // Центры: +1 = 60°, +2 = 180°, +3 = 300°. Чтобы центр был сверху (0°), крутим на 360 - центр.
+    const centers = [60, 180, 300];
+    const targetRot = 360 - centers[idx];
+    const fullSpins = 4 * 360;
+    const rot = fullSpins + targetRot;
+    
+    const wheel = document.getElementById('wheel');
+    requestAnimationFrame(() => { 
+      wheel.style.transition = 'transform 4s cubic-bezier(0.15, 0.9, 0.2, 1)'; 
+      wheel.style.transform = `rotate(${rot}deg)`; 
+    });
+    
+    setTimeout(() => {
+      S.grades[S.grades.length - 1] = newG; 
+      save();
+      document.getElementById('fb').textContent = `🎊 Выпало +${WHEEL[idx].add}!`;
+      document.getElementById('gradeBig').textContent = newG; 
+      document.getElementById('gradeBig').className = 'grade g' + newG; 
+      document.getElementById('gradeBig').classList.add('flash');
+      document.getElementById('reward').textContent = `Оценка улучшена: ${cur.grade} → ${newG}  •  💰 ${S.coins}`;
+    }, 4100);
+  }
+
+  function finishLesson() { go('scr-menu'); }
+  
+  function showGrades() {
+    document.getElementById('gradesList').textContent = S.grades.length ? "Последние оценки: " + S.grades.slice(-15).join(', ') : "Оценок пока нет 📭";
+    go('scr-grades');
+  }
+</script>
+</body>
+</html>
