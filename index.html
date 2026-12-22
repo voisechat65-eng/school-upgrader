@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Школьный Апгрейдер 1.0</title>
+<title>Школьный Апгрейдер 1.1</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; font-family:-apple-system,'Segoe UI',Roboto,sans-serif; -webkit-tap-highlight-color:transparent; }
@@ -35,8 +35,6 @@
   .hidden { display:none !important; }
   .flash { animation:pop .4s; }
   @keyframes pop { 0%{transform:scale(.5);opacity:0} 100%{transform:scale(1);opacity:1} }
-
-  /* Журнал */
   .journal-subj { margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid #2a2e3d; }
   .journal-subj:last-child { border-bottom:none; }
   .journal-subj h3 { font-size:15px; margin-bottom:8px; color:#fff; }
@@ -45,8 +43,6 @@
   .jg.g5{background:#22c55e} .jg.g4{background:#3b82f6} .jg.g3{background:#eab308} .jg.g2{background:#ef4444}
   .journal-avg { font-size:13px; color:#aeb4c4; margin-top:6px; }
   .journal-empty { text-align:center; padding:30px 0; color:#aeb4c4; }
-
-  /* Пресеты колеса */
   .presets { display:grid; grid-template-columns:1fr; gap:8px; margin-bottom:14px; }
   .preset { background:#2a2e3d; border:2px solid transparent; border-radius:12px; padding:12px; cursor:pointer; transition:all .15s; }
   .preset:active { transform:scale(.98); }
@@ -56,6 +52,9 @@
   .preset-chances { display:flex; gap:6px; margin-top:6px; font-size:12px; }
   .ch { padding:3px 8px; border-radius:6px; background:#1a1d27; }
   .ch.c1{color:#22c55e} .ch.c2{color:#3b82f6} .ch.c3{color:#a855f7}
+  .break-timer { font-size:48px; font-weight:800; text-align:center; color:#3b82f6; margin:20px 0; }
+  .next-lesson-info { background:#1e293b; border-radius:12px; padding:12px; margin-bottom:14px; text-align:center; }
+  .next-lesson-info span { color:#f59e0b; font-weight:700; }
 </style>
 </head>
 <body>
@@ -69,17 +68,14 @@
   <!-- ГЛАВНОЕ МЕНЮ -->
   <div id="scr-menu" class="card">
     <h1>🎓 Школьный Апгрейдер</h1>
-    <p>Отвечай на вопросы, получай оценки и апгрейди их через колесо фортуны!</p>
-    <button class="btn p" onclick="startRandomLesson()">📚 Начать урок</button>
-    <button class="btn o" id="upgradeBtn" onclick="go('scr-upgrade')">⚡ Апгрейднуть оценку</button>
+    <p>Отвечай на вопросы, получай оценки и апгрейди их!</p>
+    <div id="nextLessonInfo" class="next-lesson-info">
+      Следующий урок: <span id="nextSubjectName">—</span>
+    </div>
+    <button class="btn p" id="startLessonBtn" onclick="startLesson()">📚 Начать урок</button>
+    <button class="btn o" id="upgradeBtn" onclick="openUpgrade()">⚡ Апгрейднуть оценку</button>
+    <button class="btn" id="transferBtn" onclick="transferToJournal()">📝 Перенести оценку в дневник</button>
     <button class="btn" onclick="showJournal()">📖 Электронный журнал</button>
-  </div>
-
-  <!-- ВЫБОР ПРЕДМЕТА (случайный порядок) -->
-  <div id="scr-subject" class="card hidden">
-    <h2>Выбери предмет</h2>
-    <div id="subjectGrid" class="grid"></div>
-    <button class="btn" onclick="go('scr-menu')">◀️ Назад</button>
   </div>
 
   <!-- ВОПРОС -->
@@ -89,11 +85,20 @@
     <div id="opts"></div>
   </div>
 
-  <!-- РЕЗУЛЬТАТ + КОЛЕСО -->
+  <!-- РЕЗУЛЬТАТ УРОКА -->
   <div id="scr-result" class="card hidden">
     <h2 id="fb"></h2>
     <div class="grade" id="gradeBig">?</div>
     <p id="reward"></p>
+    <button class="btn o" onclick="openUpgrade()">⚡ Апгрейднуть оценку</button>
+    <button class="btn" onclick="transferAndBreak()">📝 Перенести в дневник и на перемену</button>
+  </div>
+
+  <!-- КОЛЕСО АПГРЕЙДА -->
+  <div id="scr-upgrade" class="card hidden">
+    <h2>⚡ Апгрейд оценки</h2>
+    <p id="upgradeInfo">Твоя текущая оценка:</p>
+    <div class="grade" id="upgradeGrade">?</div>
     <div class="ww">
       <div class="pt"></div>
       <div class="wheel" id="wheel">
@@ -102,19 +107,19 @@
         <div class="lbl lbl-3">+2</div>
       </div>
     </div>
-    <button class="btn g" id="spinBtn" onclick="spin()">🎰 Крутить колесо (10💰)</button>
-    <button class="btn" onclick="finishLesson()">✅ Завершить урок</button>
-  </div>
-
-  <!-- АПГРЕЙД ИЗ ГЛАВНОГО МЕНЮ -->
-  <div id="scr-upgrade" class="card hidden">
-    <h2>⚡ Апгрейд оценки</h2>
-    <p id="upgradeInfo"></p>
-    <div class="grade" id="upgradeGrade">?</div>
     <h2 style="margin-top:14px">Выбери тип колеса:</h2>
     <div class="presets" id="presetsBox"></div>
-    <button class="btn g" id="spinFromMenu" onclick="spinFromMenu()">🎰 Крутить (10💰)</button>
-    <button class="btn" onclick="go('scr-menu')">◀️ Назад</button>
+    <button class="btn g" id="spinBtn" onclick="spin()">🎰 Крутить (10💰)</button>
+    <button class="btn" onclick="go('scr-menu')">◀️ В главное меню</button>
+  </div>
+
+  <!-- ПЕРЕМЕНА -->
+  <div id="scr-break" class="card hidden">
+    <h2>🔔 Перемена</h2>
+    <p>Отдыхай! Следующий урок начнётся через:</p>
+    <div class="break-timer" id="breakTimer">1:30</div>
+    <button class="btn p" id="skipBreakBtn" onclick="skipBreak()">⏭ Пропустить перемену (50💰)</button>
+    <button class="btn" onclick="go('scr-menu')">◀️ В главное меню</button>
   </div>
 
   <!-- ЭЛЕКТРОННЫЙ ЖУРНАЛ -->
@@ -128,15 +133,14 @@
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   if (tg) { tg.ready(); tg.expand(); }
 
-  // ===== ПРЕСЕТЫ КОЛЕСА =====
   const PRESETS = {
     standard: { name:'🎯 Стандарт', desc:'Баланс риска и награды', chances:[{add:1,w:60},{add:2,w:30},{add:3,w:10}] },
     risky:    { name:'🔥 Рискованное', desc:'Больше шансов на +3', chances:[{add:1,w:30},{add:2,w:40},{add:3,w:30}] },
     safe:     { name:'🛡 Безопасное', desc:'Почти гарантированно +1', chances:[{add:1,w:80},{add:2,w:18},{add:3,w:2}] }
   };
   const SPIN_COST = 10;
+  const BREAK_DURATION = 90;
 
-  // ===== БАЗА ВОПРОСОВ =====
   const QUESTIONS = {
     math:[ {q:"7 × 8 = ?",a:"56",o:["54","56","58","62"]},
            {q:"√144 = ?",a:"12",o:["11","12","13","14"]},
@@ -160,46 +164,57 @@
     phys:{name:"⚛️ Физика",icon:"⚛️"},
     hist:{name:"🏛 История",icon:"🏛"}
   };
+  const SCHEDULE = ['math', 'rus', 'phys', 'hist'];
 
-  // ===== СОХРАНЕНИЕ =====
-  let S = JSON.parse(localStorage.getItem('schoolbot_v2') || '{"coins":50,"grades":[],"lessons":0,"lastGrade":null,"lastSubject":null,"upgradedCount":0,"journal":{}}');
-  function save() { localStorage.setItem('schoolbot_v2', JSON.stringify(S)); render(); }
+  let S = JSON.parse(localStorage.getItem('schoolbot_v3') || '{"coins":50,"grades":[],"lessons":0,"pendingGrade":null,"pendingSubject":null,"upgradedCount":0,"journal":{},"nextSubjectIndex":0,"breakEndTime":null}');
+  
+  let breakInterval = null;
+  let selectedPreset = 'standard';
+  let cur = {};
+
+  function save() { localStorage.setItem('schoolbot_v3', JSON.stringify(S)); render(); }
+  
   function render() {
     document.getElementById('coins').textContent = S.coins;
     document.getElementById('lessons').textContent = S.lessons;
     document.getElementById('avg').textContent = S.grades.length ? (S.grades.reduce((a,b)=>a+b,0)/S.grades.length).toFixed(2) : '0.00';
-    // Кнопка апгрейда видна только если есть свежая оценка
-    document.getElementById('upgradeBtn').style.display = S.lastGrade ? 'block' : 'none';
+    
+    const nextSubj = SCHEDULE[S.nextSubjectIndex % SCHEDULE.length];
+    document.getElementById('nextSubjectName').textContent = SUBJECTS[nextSubj].name;
+    
+    const hasPending = S.pendingGrade !== null;
+    document.getElementById('upgradeBtn').style.display = hasPending ? 'block' : 'none';
+    document.getElementById('transferBtn').style.display = hasPending ? 'block' : 'none';
+    
+    const now = Date.now();
+    if (S.breakEndTime && now < S.breakEndTime) {
+      document.getElementById('startLessonBtn').disabled = true;
+      document.getElementById('startLessonBtn').textContent = '🔔 Идёт перемена...';
+    } else {
+      document.getElementById('startLessonBtn').disabled = false;
+      document.getElementById('startLessonBtn').textContent = '📚 Начать урок';
+    }
   }
   render();
 
   function go(id) {
     document.querySelectorAll('.card').forEach(c => c.classList.add('hidden'));
     document.getElementById(id).classList.remove('hidden');
+    if (id === 'scr-menu') render();
   }
 
-  // ===== СЛУЧАЙНЫЙ ПОРЯДОК ПРЕДМЕТОВ =====
-  function shuffle(arr) {
-    const a = [...arr];
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
+  function startLesson() {
+    const now = Date.now();
+    if (S.breakEndTime && now < S.breakEndTime) {
+      const remaining = Math.ceil((S.breakEndTime - now) / 1000);
+      alert(`Перемена ещё идёт! Осталось ${formatTime(remaining)}`);
+      return;
     }
-    return a;
-  }
-
-  function startRandomLesson() {
-    const keys = shuffle(Object.keys(SUBJECTS));
-    const grid = document.getElementById('subjectGrid');
-    grid.innerHTML = keys.map(k => `<button class="btn" onclick="startLesson('${k}')">${SUBJECTS[k].icon} ${SUBJECTS[k].name}</button>`).join('');
-    go('scr-subject');
-  }
-
-  let cur = {};
-  function startLesson(sub) {
-    cur.subject = sub;
-    cur.q = QUESTIONS[sub][Math.floor(Math.random() * QUESTIONS[sub].length)];
-    document.getElementById('teacher').textContent = "👨‍🏫 Учитель (" + SUBJECTS[sub].name + "):";
+    
+    const subj = SCHEDULE[S.nextSubjectIndex % SCHEDULE.length];
+    cur = { subject: subj, q: QUESTIONS[subj][Math.floor(Math.random() * QUESTIONS[subj].length)] };
+    
+    document.getElementById('teacher').textContent = "👨‍🏫 Учитель (" + SUBJECTS[subj].name + "):";
     document.getElementById('qtext').textContent = "❓ " + cur.q.q;
     document.getElementById('opts').innerHTML = cur.q.o.map((o, i) => `<button class="btn" onclick="answer(${i})">${o}</button>`).join('');
     go('scr-question');
@@ -212,15 +227,12 @@
     else if (i === 1 || i === cur.q.o.length - 2) { g = Math.random() < 0.5 ? 3 : 4; fb = "😐 Почти!"; }
     else { g = 2; fb = "😞 Неправильно!"; }
 
-    cur.grade = g;
     S.grades.push(g);
     S.lessons++;
     S.coins += g * 3;
-    S.lastGrade = g;
-    S.lastSubject = cur.subject;
-    // Запись в журнал
-    if (!S.journal[cur.subject]) S.journal[cur.subject] = [];
-    S.journal[cur.subject].push({ grade: g, date: new Date().toLocaleDateString('ru-RU') });
+    S.pendingGrade = g;
+    S.pendingSubject = cur.subject;
+    S.nextSubjectIndex++;
     save();
 
     document.getElementById('fb').textContent = fb;
@@ -228,58 +240,87 @@
     document.getElementById('gradeBig').className = 'grade g' + g;
     document.getElementById('gradeBig').classList.add('flash');
     document.getElementById('reward').textContent = `Правильный ответ: ${cur.q.a}  •  +${g * 3}💰`;
-    const wheel = document.getElementById('wheel');
-    wheel.style.transition = 'none';
-    wheel.style.transform = 'rotate(0deg)';
-    document.getElementById('spinBtn').style.display = 'block';
     go('scr-result');
   }
 
-  function spin() {
-    if (S.coins < SPIN_COST) { alert('Не хватает монет!'); return; }
-    S.coins -= SPIN_COST;
-    save();
-    document.getElementById('spinBtn').style.display = 'none';
-    doSpin(PRESETS.standard.chances, (newG) => {
-      S.grades[S.grades.length - 1] = newG;
-      S.journal[S.lastSubject][S.journal[S.lastSubject].length - 1].grade = newG;
-      S.lastGrade = null; // оценка апгрейднута
-      S.upgradedCount++;
-      save();
-      document.getElementById('fb').textContent = `🎊 Выпало +${newG - cur.grade}!`;
-      document.getElementById('gradeBig').textContent = newG;
-      document.getElementById('gradeBig').className = 'grade g' + newG;
-      document.getElementById('gradeBig').classList.add('flash');
-      document.getElementById('reward').textContent = `Оценка: ${cur.grade} → ${newG}  •  💰 ${S.coins}`;
-    });
-  }
-
-  function doSpin(chances, onResult) {
-    const total = chances.reduce((s, x) => s + x.w, 0);
-    let r = Math.random() * total, idx = 0;
-    for (let k = 0; k < chances.length; k++) {
-      if (r < chances[k].w) { idx = k; break; }
-      r -= chances[k].w;
+  function transferToJournal() {
+    if (S.pendingGrade === null) {
+      alert('Нет оценки для переноса!');
+      return;
     }
-    const newG = Math.min(cur.grade + chances[idx].add, 5);
-    const centers = [60, 180, 300];
-    const rot = 4 * 360 + (360 - centers[idx]);
-    const wheel = document.getElementById('wheel');
-    requestAnimationFrame(() => {
-      wheel.style.transition = 'transform 4s cubic-bezier(.15,.9,.2,1)';
-      wheel.style.transform = `rotate(${rot}deg)`;
+    if (!S.journal[S.pendingSubject]) S.journal[S.pendingSubject] = [];
+    S.journal[S.pendingSubject].push({ 
+      grade: S.pendingGrade, 
+      date: new Date().toLocaleDateString('ru-RU') 
     });
-    setTimeout(() => onResult(newG), 4100);
+    S.pendingGrade = null;
+    S.pendingSubject = null;
+    save();
+    alert('✅ Оценка перенесена в дневник!');
+    go('scr-menu');
   }
 
-  function finishLesson() { go('scr-menu'); }
+  function transferAndBreak() {
+    transferToJournal();
+    startBreak();
+  }
 
-  // ===== АПГРЕЙД ИЗ ГЛАВНОГО МЕНЮ =====
+  function startBreak() {
+    S.breakEndTime = Date.now() + BREAK_DURATION * 1000;
+    save();
+    showBreakScreen();
+  }
+
+  function showBreakScreen() {
+    go('scr-break');
+    updateBreakTimer();
+    breakInterval = setInterval(updateBreakTimer, 1000);
+  }
+
+  function updateBreakTimer() {
+    const now = Date.now();
+    const remaining = Math.max(0, Math.ceil((S.breakEndTime - now) / 1000));
+    document.getElementById('breakTimer').textContent = formatTime(remaining);
+    
+    if (remaining <= 0) {
+      clearInterval(breakInterval);
+      S.breakEndTime = null;
+      save();
+      document.getElementById('breakTimer').textContent = '0:00';
+      document.getElementById('skipBreakBtn').textContent = '✅ Перемена окончена!';
+      document.getElementById('skipBreakBtn').disabled = true;
+      setTimeout(() => {
+        go('scr-menu');
+      }, 1500);
+    }
+  }
+
+  function skipBreak() {
+    if (S.coins < 50) {
+      alert('Не хватает монет! Нужно 50💰');
+      return;
+    }
+    S.coins -= 50;
+    S.breakEndTime = null;
+    clearInterval(breakInterval);
+    save();
+    go('scr-menu');
+  }
+
+  function formatTime(seconds) {
+    const m = Math.floor(seconds / 60);
+    const s = seconds % 60;
+    return `${m}:${s.toString().padStart(2, '0')}`;
+  }
+
   function openUpgrade() {
-    if (!S.lastGrade) { alert('Сначала пройди урок!'); return; }
-    document.getElementById('upgradeInfo').textContent = `Твоя последняя оценка по предмету "${SUBJECTS[S.lastSubject].name}":`;
-    document.getElementById('upgradeGrade').textContent = S.lastGrade;
-    document.getElementById('upgradeGrade').className = 'grade g' + S.lastGrade;
+    if (S.pendingGrade === null) { 
+      alert('Нет оценки для апгрейда! Сначала пройди урок.'); 
+      return; 
+    }
+    document.getElementById('upgradeInfo').textContent = `Твоя текущая оценка по предмету "${SUBJECTS[S.pendingSubject].name}":`;
+    document.getElementById('upgradeGrade').textContent = S.pendingGrade;
+    document.getElementById('upgradeGrade').className = 'grade g' + S.pendingGrade;
 
     const box = document.getElementById('presetsBox');
     box.innerHTML = Object.entries(PRESETS).map(([key, p], i) => `
@@ -293,51 +334,69 @@
         </div>
       </div>
     `).join('');
-    cur.selectedPreset = 'standard';
+    selectedPreset = 'standard';
     go('scr-upgrade');
   }
-  // Переназначаем кнопку апгрейда
-  document.getElementById('upgradeBtn').onclick = openUpgrade;
 
   function selectPreset(key, el) {
-    cur.selectedPreset = key;
+    selectedPreset = key;
     document.querySelectorAll('.preset').forEach(p => p.classList.remove('active'));
     el.classList.add('active');
   }
 
-  function spinFromMenu() {
+  function spin() {
     if (S.coins < SPIN_COST) { alert('Не хватает монет!'); return; }
-    if (!S.lastGrade) { alert('Нет оценки для апгрейда!'); return; }
+    if (S.pendingGrade === null) { alert('Нет оценки!'); return; }
+    if (S.pendingGrade >= 5) { alert('Оценка уже максимальная!'); return; }
+    
     S.coins -= SPIN_COST;
-    cur.grade = S.lastGrade;
     save();
-    document.getElementById('spinFromMenu').style.display = 'none';
-    doSpin(PRESETS[cur.selectedPreset].chances, (newG) => {
+    document.getElementById('spinBtn').style.display = 'none';
+    
+    const oldGrade = S.pendingGrade;
+    doSpin(PRESETS[selectedPreset].chances, (newG) => {
       S.grades[S.grades.length - 1] = newG;
-      S.journal[S.lastSubject][S.journal[S.lastSubject].length - 1].grade = newG;
-      S.lastGrade = null;
+      S.pendingGrade = newG;
       S.upgradedCount++;
       save();
+      
       document.getElementById('upgradeGrade').textContent = newG;
       document.getElementById('upgradeGrade').className = 'grade g' + newG;
       document.getElementById('upgradeGrade').classList.add('flash');
-      document.getElementById('upgradeInfo').textContent = `🎊 Оценка улучшена: ${cur.grade} → ${newG}`;
+      document.getElementById('upgradeInfo').textContent = `🎊 Оценка улучшена: ${oldGrade} → ${newG}`;
+      
       setTimeout(() => {
-        document.getElementById('spinFromMenu').style.display = 'block';
+        document.getElementById('spinBtn').style.display = 'block';
         if (newG >= 5) {
-          alert('Максимальная оценка! 🏆');
-          go('scr-menu');
+          alert('Максимальная оценка! 🏆 Перенеси её в дневник.');
         }
       }, 500);
     });
   }
 
-  // ===== ЭЛЕКТРОННЫЙ ЖУРНАЛ =====
+  function doSpin(chances, onResult) {
+    const total = chances.reduce((s, x) => s + x.w, 0);
+    let r = Math.random() * total, idx = 0;
+    for (let k = 0; k < chances.length; k++) {
+      if (r < chances[k].w) { idx = k; break; }
+      r -= chances[k].w;
+    }
+    const newG = Math.min(S.pendingGrade + chances[idx].add, 5);
+    const centers = [60, 180, 300];
+    const rot = 4 * 360 + (360 - centers[idx]);
+    const wheel = document.getElementById('wheel');
+    requestAnimationFrame(() => {
+      wheel.style.transition = 'transform 4s cubic-bezier(.15,.9,.2,1)';
+      wheel.style.transform = `rotate(${rot}deg)`;
+    });
+    setTimeout(() => onResult(newG), 4100);
+  }
+
   function showJournal() {
     const box = document.getElementById('journalContent');
     const subjects = Object.keys(S.journal);
     if (subjects.length === 0) {
-      box.innerHTML = '<div class="journal-empty">📭 Журнал пуст. Пройди первый урок!</div>';
+      box.innerHTML = '<div class="journal-empty">📭 Журнал пуст. Перенеси первую оценку!</div>';
     } else {
       let html = '';
       subjects.forEach(sub => {
