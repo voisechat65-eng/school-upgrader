@@ -3,36 +3,59 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Школьный Апгрейдер</title>
+<title>Школьный Апгрейдер 1.0</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-  * { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
-  body { background: #0f1117; color: #fff; min-height: 100vh; padding: 16px; padding-bottom: 40px; }
-  .top { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 16px; }
-  .stat { background: #1a1d27; border: 1px solid #2a2e3d; border-radius: 12px; padding: 8px 12px; font-size: 13px; flex: 1; text-align: center; }
-  .card { background: #1a1d27; border: 1px solid #2a2e3d; border-radius: 18px; padding: 20px; margin-bottom: 12px; animation: fadeIn 0.3s ease; }
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-  h1 { font-size: 22px; margin-bottom: 8px; }
-  h2 { font-size: 18px; margin-bottom: 16px; }
-  p { color: #aeb4c4; line-height: 1.5; margin-bottom: 16px; font-size: 15px; }
-  .btn { display: block; width: 100%; padding: 14px; margin-bottom: 10px; border: none; border-radius: 12px; background: #2a2e3d; color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; transition: transform 0.1s; }
-  .btn:active { transform: scale(0.97); }
-  .btn.p { background: linear-gradient(90deg, #3b82f6, #8b5cf6); }
-  .btn.g { background: linear-gradient(90deg, #22c55e, #16a34a); }
-  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .grade { font-size: 64px; font-weight: 800; text-align: center; margin: 10px 0; }
-  .g5 { color: #22c55e; } .g4 { color: #3b82f6; } .g3 { color: #eab308; } .g2 { color: #ef4444; }
-  .ww { display: flex; justify-content: center; margin: 20px 0; position: relative; height: 200px; }
-  .wheel { width: 180px; height: 180px; border-radius: 50%; background: conic-gradient(#22c55e 0deg 120deg, #3b82f6 120deg 240deg, #a855f7 240deg 360deg); transition: transform 4s cubic-bezier(0.15, 0.9, 0.2, 1); border: 6px solid #2a2e3d; position: relative; }
-  .wheel::after { content: ''; position: absolute; inset: 30px; background: #1a1d27; border-radius: 50%; }
-  .pt { position: absolute; top: 0; left: 50%; transform: translateX(-50%); width: 0; height: 0; border-left: 12px solid transparent; border-right: 12px solid transparent; border-top: 20px solid #fff; z-index: 2; }
-  .lbl { position: absolute; font-weight: 800; font-size: 16px; z-index: 3; }
-  .lbl-1 { top: 40px; left: 50%; transform: translateX(-50%); color: #fff; }
-  .lbl-2 { bottom: 40px; left: 20px; color: #fff; }
-  .lbl-3 { bottom: 40px; right: 20px; color: #fff; }
-  .hidden { display: none !important; }
-  .flash { animation: pop 0.4s; }
-  @keyframes pop { 0% { transform: scale(0.5); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  * { margin:0; padding:0; box-sizing:border-box; font-family:-apple-system,'Segoe UI',Roboto,sans-serif; -webkit-tap-highlight-color:transparent; }
+  body { background:#0f1117; color:#fff; min-height:100vh; padding:14px; padding-bottom:40px; }
+  .top { display:flex; justify-content:space-between; gap:6px; margin-bottom:14px; }
+  .stat { background:#1a1d27; border:1px solid #2a2e3d; border-radius:12px; padding:7px 10px; font-size:13px; flex:1; text-align:center; }
+  .card { background:#1a1d27; border:1px solid #2a2e3d; border-radius:18px; padding:18px; margin-bottom:12px; animation:fadeIn .3s ease; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+  h1 { font-size:22px; margin-bottom:6px; }
+  h2 { font-size:18px; margin-bottom:14px; }
+  p { color:#aeb4c4; line-height:1.5; margin-bottom:14px; font-size:15px; }
+  .btn { display:block; width:100%; padding:14px; margin-bottom:10px; border:none; border-radius:12px; background:#2a2e3d; color:#fff; font-size:15px; font-weight:600; cursor:pointer; transition:transform .1s; }
+  .btn:active { transform:scale(.97); }
+  .btn.p { background:linear-gradient(90deg,#3b82f6,#8b5cf6); }
+  .btn.g { background:linear-gradient(90deg,#22c55e,#16a34a); }
+  .btn.o { background:linear-gradient(90deg,#f59e0b,#ef4444); }
+  .btn:disabled { opacity:.5; cursor:not-allowed; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .grade { font-size:64px; font-weight:800; text-align:center; margin:10px 0; }
+  .g5{color:#22c55e} .g4{color:#3b82f6} .g3{color:#eab308} .g2{color:#ef4444}
+  .ww { display:flex; justify-content:center; margin:18px 0; position:relative; height:200px; }
+  .wheel { width:180px; height:180px; border-radius:50%; background:conic-gradient(#22c55e 0deg 120deg,#3b82f6 120deg 240deg,#a855f7 240deg 360deg); transition:transform 4s cubic-bezier(.15,.9,.2,1); border:6px solid #2a2e3d; position:relative; }
+  .wheel::after { content:''; position:absolute; inset:30px; background:#1a1d27; border-radius:50%; }
+  .pt { position:absolute; top:0; left:50%; transform:translateX(-50%); width:0; height:0; border-left:12px solid transparent; border-right:12px solid transparent; border-top:20px solid #fff; z-index:2; }
+  .lbl { position:absolute; font-weight:800; font-size:16px; z-index:3; color:#fff; }
+  .lbl-1 { top:40px; left:50%; transform:translateX(-50%); }
+  .lbl-2 { bottom:40px; left:20px; }
+  .lbl-3 { bottom:40px; right:20px; }
+  .hidden { display:none !important; }
+  .flash { animation:pop .4s; }
+  @keyframes pop { 0%{transform:scale(.5);opacity:0} 100%{transform:scale(1);opacity:1} }
+
+  /* Журнал */
+  .journal-subj { margin-bottom:14px; padding-bottom:10px; border-bottom:1px solid #2a2e3d; }
+  .journal-subj:last-child { border-bottom:none; }
+  .journal-subj h3 { font-size:15px; margin-bottom:8px; color:#fff; }
+  .journal-grades { display:flex; flex-wrap:wrap; gap:6px; }
+  .jg { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:14px; color:#fff; }
+  .jg.g5{background:#22c55e} .jg.g4{background:#3b82f6} .jg.g3{background:#eab308} .jg.g2{background:#ef4444}
+  .journal-avg { font-size:13px; color:#aeb4c4; margin-top:6px; }
+  .journal-empty { text-align:center; padding:30px 0; color:#aeb4c4; }
+
+  /* Пресеты колеса */
+  .presets { display:grid; grid-template-columns:1fr; gap:8px; margin-bottom:14px; }
+  .preset { background:#2a2e3d; border:2px solid transparent; border-radius:12px; padding:12px; cursor:pointer; transition:all .15s; }
+  .preset:active { transform:scale(.98); }
+  .preset.active { border-color:#3b82f6; background:#1e293b; }
+  .preset-name { font-weight:700; font-size:15px; margin-bottom:4px; }
+  .preset-desc { font-size:13px; color:#aeb4c4; }
+  .preset-chances { display:flex; gap:6px; margin-top:6px; font-size:12px; }
+  .ch { padding:3px 8px; border-radius:6px; background:#1a1d27; }
+  .ch.c1{color:#22c55e} .ch.c2{color:#3b82f6} .ch.c3{color:#a855f7}
 </style>
 </head>
 <body>
@@ -46,20 +69,16 @@
   <!-- ГЛАВНОЕ МЕНЮ -->
   <div id="scr-menu" class="card">
     <h1>🎓 Школьный Апгрейдер</h1>
-    <p>Отвечай на вопросы учителя, получай оценки и крути колесо, чтобы их улучшить!</p>
-    <button class="btn p" onclick="go('scr-subject')">📚 Начать урок</button>
-    <button class="btn" onclick="showGrades()">📊 Мои оценки</button>
+    <p>Отвечай на вопросы, получай оценки и апгрейди их через колесо фортуны!</p>
+    <button class="btn p" onclick="startRandomLesson()">📚 Начать урок</button>
+    <button class="btn o" id="upgradeBtn" onclick="go('scr-upgrade')">⚡ Апгрейднуть оценку</button>
+    <button class="btn" onclick="showJournal()">📖 Электронный журнал</button>
   </div>
 
-  <!-- ВЫБОР ПРЕДМЕТА -->
+  <!-- ВЫБОР ПРЕДМЕТА (случайный порядок) -->
   <div id="scr-subject" class="card hidden">
     <h2>Выбери предмет</h2>
-    <div class="grid">
-      <button class="btn" onclick="startLesson('math')">🔢 Математика</button>
-      <button class="btn" onclick="startLesson('rus')">📖 Русский</button>
-      <button class="btn" onclick="startLesson('phys')">⚛️ Физика</button>
-      <button class="btn" onclick="startLesson('hist')">🏛 История</button>
-    </div>
+    <div id="subjectGrid" class="grid"></div>
     <button class="btn" onclick="go('scr-menu')">◀️ Назад</button>
   </div>
 
@@ -84,13 +103,24 @@
       </div>
     </div>
     <button class="btn g" id="spinBtn" onclick="spin()">🎰 Крутить колесо (10💰)</button>
-    <button class="btn" onclick="finishLesson()">❌ Оставить оценку</button>
+    <button class="btn" onclick="finishLesson()">✅ Завершить урок</button>
   </div>
 
-  <!-- ОЦЕНКИ -->
-  <div id="scr-grades" class="card hidden">
-    <h2>📊 Твой аттестат</h2>
-    <p id="gradesList"></p>
+  <!-- АПГРЕЙД ИЗ ГЛАВНОГО МЕНЮ -->
+  <div id="scr-upgrade" class="card hidden">
+    <h2>⚡ Апгрейд оценки</h2>
+    <p id="upgradeInfo"></p>
+    <div class="grade" id="upgradeGrade">?</div>
+    <h2 style="margin-top:14px">Выбери тип колеса:</h2>
+    <div class="presets" id="presetsBox"></div>
+    <button class="btn g" id="spinFromMenu" onclick="spinFromMenu()">🎰 Крутить (10💰)</button>
+    <button class="btn" onclick="go('scr-menu')">◀️ Назад</button>
+  </div>
+
+  <!-- ЭЛЕКТРОННЫЙ ЖУРНАЛ -->
+  <div id="scr-journal" class="card hidden">
+    <h2>📖 Электронный журнал</h2>
+    <div id="journalContent"></div>
     <button class="btn" onclick="go('scr-menu')">◀️ Назад</button>
   </div>
 
@@ -98,126 +128,231 @@
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   if (tg) { tg.ready(); tg.expand(); }
 
-  // Настройки колеса: +1 (60%), +2 (30%), +3 (10%)
-  const WHEEL = [ {add:1, w:60}, {add:2, w:30}, {add:3, w:10} ];
+  // ===== ПРЕСЕТЫ КОЛЕСА =====
+  const PRESETS = {
+    standard: { name:'🎯 Стандарт', desc:'Баланс риска и награды', chances:[{add:1,w:60},{add:2,w:30},{add:3,w:10}] },
+    risky:    { name:'🔥 Рискованное', desc:'Больше шансов на +3', chances:[{add:1,w:30},{add:2,w:40},{add:3,w:30}] },
+    safe:     { name:'🛡 Безопасное', desc:'Почти гарантированно +1', chances:[{add:1,w:80},{add:2,w:18},{add:3,w:2}] }
+  };
   const SPIN_COST = 10;
 
+  // ===== БАЗА ВОПРОСОВ =====
   const QUESTIONS = {
-    math: [ {q:"7 × 8 = ?", a:"56", o:["54","56","58","62"]},
-            {q:"√144 = ?", a:"12", o:["11","12","13","14"]},
-            {q:"15% от 200 = ?", a:"30", o:["25","30","35","40"]},
-            {q:"2x+5=15, x=?", a:"5", o:["3","5","7","10"]} ],
-    rus: [ {q:"Как правильно?", a:"положить", o:["положить","полажить"]},
-           {q:"Падежей в русском?", a:"6", o:["5","6","7","8"]},
-           {q:"Существительное?", a:"книга", o:["бежать","книга","красивый"]} ],
-    phys: [ {q:"Единица силы?", a:"Ньютон", o:["Ватт","Ньютон","Джоуль","Паскаль"]},
-            {q:"Формула силы?", a:"F=ma", o:["F=mv","F=ma","F=mg"]} ],
-    hist: [ {q:"Куликовская битва?", a:"1380", o:["1240","1380","1480","1612"]},
-            {q:"Отмена крепостного права?", a:"1861", o:["1812","1861","1905"]} ]
+    math:[ {q:"7 × 8 = ?",a:"56",o:["54","56","58","62"]},
+           {q:"√144 = ?",a:"12",o:["11","12","13","14"]},
+           {q:"15% от 200 = ?",a:"30",o:["25","30","35","40"]},
+           {q:"2x+5=15, x=?",a:"5",o:["3","5","7","10"]},
+           {q:"Сколько будет 9 × 7?",a:"63",o:["56","63","72","81"]} ],
+    rus:[ {q:"Как правильно?",a:"положить",o:["положить","полажить"]},
+          {q:"Падежей в русском?",a:"6",o:["5","6","7","8"]},
+          {q:"Существительное?",a:"книга",o:["бежать","книга","красивый"]},
+          {q:"Антоним к слову 'большой'?",a:"маленький",o:["маленький","огромный","средний"]} ],
+    phys:[ {q:"Единица силы?",a:"Ньютон",o:["Ватт","Ньютон","Джоуль","Паскаль"]},
+           {q:"Формула силы?",a:"F=ma",o:["F=mv","F=ma","F=mg"]},
+           {q:"Скорость света?",a:"300000 км/с",o:["150000","300000","500000"]} ],
+    hist:[ {q:"Куликовская битва?",a:"1380",o:["1240","1380","1480","1612"]},
+           {q:"Отмена крепостного права?",a:"1861",o:["1812","1861","1905"]},
+           {q:"Первый царь России?",a:"Иван Грозный",o:["Пётр I","Иван Грозный","Борис Годунов"]} ]
   };
-  const NAMES = {math:"🔢 Математика", rus:"📖 Русский", phys:"⚛️ Физика", hist:"🏛 История"};
+  const SUBJECTS = {
+    math:{name:"🔢 Математика",icon:"🔢"},
+    rus:{name:"📖 Русский",icon:"📖"},
+    phys:{name:"⚛️ Физика",icon:"⚛️"},
+    hist:{name:"🏛 История",icon:"🏛"}
+  };
 
-  // Сохранение
-  let S = JSON.parse(localStorage.getItem('schoolbot_save') || '{"coins":50,"grades":[],"lessons":0}');
-  function save() { localStorage.setItem('schoolbot_save', JSON.stringify(S)); render(); }
-  function render() { 
-    document.getElementById('coins').textContent = S.coins; 
-    document.getElementById('lessons').textContent = S.lessons; 
-    document.getElementById('avg').textContent = S.grades.length ? (S.grades.reduce((a,b)=>a+b,0)/S.grades.length).toFixed(2) : '0.00'; 
+  // ===== СОХРАНЕНИЕ =====
+  let S = JSON.parse(localStorage.getItem('schoolbot_v2') || '{"coins":50,"grades":[],"lessons":0,"lastGrade":null,"lastSubject":null,"upgradedCount":0,"journal":{}}');
+  function save() { localStorage.setItem('schoolbot_v2', JSON.stringify(S)); render(); }
+  function render() {
+    document.getElementById('coins').textContent = S.coins;
+    document.getElementById('lessons').textContent = S.lessons;
+    document.getElementById('avg').textContent = S.grades.length ? (S.grades.reduce((a,b)=>a+b,0)/S.grades.length).toFixed(2) : '0.00';
+    // Кнопка апгрейда видна только если есть свежая оценка
+    document.getElementById('upgradeBtn').style.display = S.lastGrade ? 'block' : 'none';
   }
   render();
 
-  function go(id) { 
-    document.querySelectorAll('.card').forEach(c => c.classList.add('hidden')); 
-    document.getElementById(id).classList.remove('hidden'); 
+  function go(id) {
+    document.querySelectorAll('.card').forEach(c => c.classList.add('hidden'));
+    document.getElementById(id).classList.remove('hidden');
+  }
+
+  // ===== СЛУЧАЙНЫЙ ПОРЯДОК ПРЕДМЕТОВ =====
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function startRandomLesson() {
+    const keys = shuffle(Object.keys(SUBJECTS));
+    const grid = document.getElementById('subjectGrid');
+    grid.innerHTML = keys.map(k => `<button class="btn" onclick="startLesson('${k}')">${SUBJECTS[k].icon} ${SUBJECTS[k].name}</button>`).join('');
+    go('scr-subject');
   }
 
   let cur = {};
   function startLesson(sub) {
-    cur.subject = sub; 
+    cur.subject = sub;
     cur.q = QUESTIONS[sub][Math.floor(Math.random() * QUESTIONS[sub].length)];
-    document.getElementById('teacher').textContent = "👨‍🏫 Учитель (" + NAMES[sub] + "):"; 
+    document.getElementById('teacher').textContent = "👨‍🏫 Учитель (" + SUBJECTS[sub].name + "):";
     document.getElementById('qtext').textContent = "❓ " + cur.q.q;
     document.getElementById('opts').innerHTML = cur.q.o.map((o, i) => `<button class="btn" onclick="answer(${i})">${o}</button>`).join('');
     go('scr-question');
   }
 
   function answer(i) {
-    const chosen = cur.q.o[i]; 
+    const chosen = cur.q.o[i];
     let g, fb;
     if (chosen === cur.q.a) { g = 5; fb = "🎉 Отлично!"; }
     else if (i === 1 || i === cur.q.o.length - 2) { g = Math.random() < 0.5 ? 3 : 4; fb = "😐 Почти!"; }
     else { g = 2; fb = "😞 Неправильно!"; }
-    
-    cur.grade = g; 
-    S.grades.push(g); 
-    S.lessons++; 
-    S.coins += g * 3; 
+
+    cur.grade = g;
+    S.grades.push(g);
+    S.lessons++;
+    S.coins += g * 3;
+    S.lastGrade = g;
+    S.lastSubject = cur.subject;
+    // Запись в журнал
+    if (!S.journal[cur.subject]) S.journal[cur.subject] = [];
+    S.journal[cur.subject].push({ grade: g, date: new Date().toLocaleDateString('ru-RU') });
     save();
-    
-    document.getElementById('fb').textContent = fb; 
-    document.getElementById('gradeBig').textContent = g; 
-    document.getElementById('gradeBig').className = 'grade g' + g; 
+
+    document.getElementById('fb').textContent = fb;
+    document.getElementById('gradeBig').textContent = g;
+    document.getElementById('gradeBig').className = 'grade g' + g;
     document.getElementById('gradeBig').classList.add('flash');
     document.getElementById('reward').textContent = `Правильный ответ: ${cur.q.a}  •  +${g * 3}💰`;
-    
-    // Сброс колеса
     const wheel = document.getElementById('wheel');
-    wheel.style.transition = 'none'; 
+    wheel.style.transition = 'none';
     wheel.style.transform = 'rotate(0deg)';
-    document.getElementById('spinBtn').style.display = 'block'; 
+    document.getElementById('spinBtn').style.display = 'block';
     go('scr-result');
   }
 
   function spin() {
-    if (S.coins < SPIN_COST) { 
-      if(tg) tg.showAlert('Не хватает монет! Нужно ' + SPIN_COST + '💰');
-      else alert('Не хватает монет!');
-      return; 
-    }
-    S.coins -= SPIN_COST; 
-    save(); 
+    if (S.coins < SPIN_COST) { alert('Не хватает монет!'); return; }
+    S.coins -= SPIN_COST;
+    save();
     document.getElementById('spinBtn').style.display = 'none';
-    
-    // Выбор сектора по весам
-    const total = WHEEL.reduce((s, x) => s + x.w, 0); 
-    let r = Math.random() * total, idx = 0;
-    for (let k = 0; k < WHEEL.length; k++) { 
-      if (r < WHEEL[k].w) { idx = k; break; } 
-      r -= WHEEL[k].w; 
-    }
-    
-    const newG = Math.min(cur.grade + WHEEL[idx].add, 5);
-    
-    // Поворот колеса (сектора: 0-120(+1), 120-240(+2), 240-360(+3))
-    // Центры: +1 = 60°, +2 = 180°, +3 = 300°. Чтобы центр был сверху (0°), крутим на 360 - центр.
-    const centers = [60, 180, 300];
-    const targetRot = 360 - centers[idx];
-    const fullSpins = 4 * 360;
-    const rot = fullSpins + targetRot;
-    
-    const wheel = document.getElementById('wheel');
-    requestAnimationFrame(() => { 
-      wheel.style.transition = 'transform 4s cubic-bezier(0.15, 0.9, 0.2, 1)'; 
-      wheel.style.transform = `rotate(${rot}deg)`; 
-    });
-    
-    setTimeout(() => {
-      S.grades[S.grades.length - 1] = newG; 
+    doSpin(PRESETS.standard.chances, (newG) => {
+      S.grades[S.grades.length - 1] = newG;
+      S.journal[S.lastSubject][S.journal[S.lastSubject].length - 1].grade = newG;
+      S.lastGrade = null; // оценка апгрейднута
+      S.upgradedCount++;
       save();
-      document.getElementById('fb').textContent = `🎊 Выпало +${WHEEL[idx].add}!`;
-      document.getElementById('gradeBig').textContent = newG; 
-      document.getElementById('gradeBig').className = 'grade g' + newG; 
+      document.getElementById('fb').textContent = `🎊 Выпало +${newG - cur.grade}!`;
+      document.getElementById('gradeBig').textContent = newG;
+      document.getElementById('gradeBig').className = 'grade g' + newG;
       document.getElementById('gradeBig').classList.add('flash');
-      document.getElementById('reward').textContent = `Оценка улучшена: ${cur.grade} → ${newG}  •  💰 ${S.coins}`;
-    }, 4100);
+      document.getElementById('reward').textContent = `Оценка: ${cur.grade} → ${newG}  •  💰 ${S.coins}`;
+    });
+  }
+
+  function doSpin(chances, onResult) {
+    const total = chances.reduce((s, x) => s + x.w, 0);
+    let r = Math.random() * total, idx = 0;
+    for (let k = 0; k < chances.length; k++) {
+      if (r < chances[k].w) { idx = k; break; }
+      r -= chances[k].w;
+    }
+    const newG = Math.min(cur.grade + chances[idx].add, 5);
+    const centers = [60, 180, 300];
+    const rot = 4 * 360 + (360 - centers[idx]);
+    const wheel = document.getElementById('wheel');
+    requestAnimationFrame(() => {
+      wheel.style.transition = 'transform 4s cubic-bezier(.15,.9,.2,1)';
+      wheel.style.transform = `rotate(${rot}deg)`;
+    });
+    setTimeout(() => onResult(newG), 4100);
   }
 
   function finishLesson() { go('scr-menu'); }
-  
-  function showGrades() {
-    document.getElementById('gradesList').textContent = S.grades.length ? "Последние оценки: " + S.grades.slice(-15).join(', ') : "Оценок пока нет 📭";
-    go('scr-grades');
+
+  // ===== АПГРЕЙД ИЗ ГЛАВНОГО МЕНЮ =====
+  function openUpgrade() {
+    if (!S.lastGrade) { alert('Сначала пройди урок!'); return; }
+    document.getElementById('upgradeInfo').textContent = `Твоя последняя оценка по предмету "${SUBJECTS[S.lastSubject].name}":`;
+    document.getElementById('upgradeGrade').textContent = S.lastGrade;
+    document.getElementById('upgradeGrade').className = 'grade g' + S.lastGrade;
+
+    const box = document.getElementById('presetsBox');
+    box.innerHTML = Object.entries(PRESETS).map(([key, p], i) => `
+      <div class="preset ${i === 0 ? 'active' : ''}" onclick="selectPreset('${key}', this)">
+        <div class="preset-name">${p.name}</div>
+        <div class="preset-desc">${p.desc}</div>
+        <div class="preset-chances">
+          <span class="ch c1">+1: ${p.chances[0].w}%</span>
+          <span class="ch c2">+2: ${p.chances[1].w}%</span>
+          <span class="ch c3">+3: ${p.chances[2].w}%</span>
+        </div>
+      </div>
+    `).join('');
+    cur.selectedPreset = 'standard';
+    go('scr-upgrade');
+  }
+  // Переназначаем кнопку апгрейда
+  document.getElementById('upgradeBtn').onclick = openUpgrade;
+
+  function selectPreset(key, el) {
+    cur.selectedPreset = key;
+    document.querySelectorAll('.preset').forEach(p => p.classList.remove('active'));
+    el.classList.add('active');
+  }
+
+  function spinFromMenu() {
+    if (S.coins < SPIN_COST) { alert('Не хватает монет!'); return; }
+    if (!S.lastGrade) { alert('Нет оценки для апгрейда!'); return; }
+    S.coins -= SPIN_COST;
+    cur.grade = S.lastGrade;
+    save();
+    document.getElementById('spinFromMenu').style.display = 'none';
+    doSpin(PRESETS[cur.selectedPreset].chances, (newG) => {
+      S.grades[S.grades.length - 1] = newG;
+      S.journal[S.lastSubject][S.journal[S.lastSubject].length - 1].grade = newG;
+      S.lastGrade = null;
+      S.upgradedCount++;
+      save();
+      document.getElementById('upgradeGrade').textContent = newG;
+      document.getElementById('upgradeGrade').className = 'grade g' + newG;
+      document.getElementById('upgradeGrade').classList.add('flash');
+      document.getElementById('upgradeInfo').textContent = `🎊 Оценка улучшена: ${cur.grade} → ${newG}`;
+      setTimeout(() => {
+        document.getElementById('spinFromMenu').style.display = 'block';
+        if (newG >= 5) {
+          alert('Максимальная оценка! 🏆');
+          go('scr-menu');
+        }
+      }, 500);
+    });
+  }
+
+  // ===== ЭЛЕКТРОННЫЙ ЖУРНАЛ =====
+  function showJournal() {
+    const box = document.getElementById('journalContent');
+    const subjects = Object.keys(S.journal);
+    if (subjects.length === 0) {
+      box.innerHTML = '<div class="journal-empty">📭 Журнал пуст. Пройди первый урок!</div>';
+    } else {
+      let html = '';
+      subjects.forEach(sub => {
+        const grades = S.journal[sub];
+        const avg = (grades.reduce((s, g) => s + g.grade, 0) / grades.length).toFixed(2);
+        html += `<div class="journal-subj">
+          <h3>${SUBJECTS[sub].icon} ${SUBJECTS[sub].name} <span style="color:#aeb4c4;font-weight:400;font-size:13px">• средний балл: ${avg}</span></h3>
+          <div class="journal-grades">
+            ${grades.map(g => `<div class="jg g${g.grade}" title="${g.date}">${g.grade}</div>`).join('')}
+          </div>
+        </div>`;
+      });
+      box.innerHTML = html;
+    }
+    go('scr-journal');
   }
 </script>
 </body>
