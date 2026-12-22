@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Школьный Апгрейдер 1.1</title>
+<title>Школьный Апгрейдер 1.2</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; font-family:-apple-system,'Segoe UI',Roboto,sans-serif; -webkit-tap-highlight-color:transparent; }
@@ -55,9 +55,15 @@
   .break-timer { font-size:48px; font-weight:800; text-align:center; color:#3b82f6; margin:20px 0; }
   .next-lesson-info { background:#1e293b; border-radius:12px; padding:12px; margin-bottom:14px; text-align:center; }
   .next-lesson-info span { color:#f59e0b; font-weight:700; }
+  .lesson-timer { position:fixed; top:10px; right:10px; background:#ef4444; color:#fff; padding:8px 14px; border-radius:20px; font-weight:700; font-size:14px; z-index:100; box-shadow:0 4px 12px rgba(0,0,0,0.3); }
+  .question-popup { position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:#1a1d27; border:2px solid #3b82f6; border-radius:18px; padding:20px; z-index:200; max-width:90%; width:400px; animation:popIn .3s; }
+  @keyframes popIn { from{transform:translate(-50%,-50%) scale(.8);opacity:0} to{transform:translate(-50%,-50%) scale(1);opacity:1} }
+  .overlay { position:fixed; inset:0; background:rgba(0,0,0,0.7); z-index:199; }
 </style>
 </head>
 <body>
+
+  <div id="lessonTimer" class="lesson-timer hidden">⏱ <span id="timerDisplay">2:00</span></div>
 
   <div class="top">
     <div class="stat">💰 <span id="coins">0</span></div>
@@ -78,13 +84,6 @@
     <button class="btn" onclick="showJournal()">📖 Электронный журнал</button>
   </div>
 
-  <!-- ВОПРОС -->
-  <div id="scr-question" class="card hidden">
-    <p id="teacher"></p>
-    <h2 id="qtext"></h2>
-    <div id="opts"></div>
-  </div>
-
   <!-- РЕЗУЛЬТАТ УРОКА -->
   <div id="scr-result" class="card hidden">
     <h2 id="fb"></h2>
@@ -102,9 +101,9 @@
     <div class="ww">
       <div class="pt"></div>
       <div class="wheel" id="wheel">
-        <div class="lbl lbl-1">+3</div>
-        <div class="lbl lbl-2">+1</div>
-        <div class="lbl lbl-3">+2</div>
+        <div class="lbl lbl-1">+2</div>
+        <div class="lbl lbl-2">+1.05</div>
+        <div class="lbl lbl-3">+1</div>
       </div>
     </div>
     <h2 style="margin-top:14px">Выбери тип колеса:</h2>
@@ -129,28 +128,38 @@
     <button class="btn" onclick="go('scr-menu')">◀️ Назад</button>
   </div>
 
+  <!-- СЛУЧАЙНЫЙ ВОПРОС -->
+  <div id="overlay" class="overlay hidden" onclick="closeQuestion()"></div>
+  <div id="questionPopup" class="question-popup hidden">
+    <h2 id="randomQTitle">❓ Вопрос учителя</h2>
+    <p id="randomQText"></p>
+    <div id="randomQOpts"></div>
+  </div>
+
 <script>
   const tg = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
   if (tg) { tg.ready(); tg.expand(); }
 
   const PRESETS = {
-    standard: { name:'🎯 Стандарт', desc:'Баланс риска и награды', chances:[{add:1,w:60},{add:2,w:30},{add:3,w:10}] },
-    risky:    { name:'🔥 Рискованное', desc:'Больше шансов на +3', chances:[{add:1,w:30},{add:2,w:40},{add:3,w:30}] },
-    safe:     { name:'🛡 Безопасное', desc:'Почти гарантированно +1', chances:[{add:1,w:80},{add:2,w:18},{add:3,w:2}] }
+    safe: { name:'🛡 Безопасное (75%)', desc:'+0.5 балла | Проигрыш: -1', chances:[{add:0.5,w:75,penalty:-1}] },
+    standard: { name:'🎯 Стандарт (45%)', desc:'+1 балл | Проигрыш: -1', chances:[{add:1,w:45,penalty:-1}] },
+    risky: { name:'🔥 Рискованное (25%)', desc:'+1.05 балла | Проигрыш: -1', chances:[{add:1.05,w:25,penalty:-1}] },
+    extreme: { name:'💎 Экстремальное (5%)', desc:'+2 балла | Проигрыш: -1', chances:[{add:2,w:5,penalty:-1}] }
   };
   const SPIN_COST = 10;
   const BREAK_DURATION = 90;
+  const LESSON_DURATION = 120;
 
   const QUESTIONS = {
     math:[ {q:"7 × 8 = ?",a:"56",o:["54","56","58","62"]},
            {q:"√144 = ?",a:"12",o:["11","12","13","14"]},
            {q:"15% от 200 = ?",a:"30",o:["25","30","35","40"]},
            {q:"2x+5=15, x=?",a:"5",o:["3","5","7","10"]},
-           {q:"Сколько будет 9 × 7?",a:"63",o:["56","63","72","81"]} ],
+           {q:"9 × 7 = ?",a:"63",o:["56","63","72","81"]} ],
     rus:[ {q:"Как правильно?",a:"положить",o:["положить","полажить"]},
           {q:"Падежей в русском?",a:"6",o:["5","6","7","8"]},
           {q:"Существительное?",a:"книга",o:["бежать","книга","красивый"]},
-          {q:"Антоним к слову 'большой'?",a:"маленький",o:["маленький","огромный","средний"]} ],
+          {q:"Антоним к 'большой'?",a:"маленький",o:["маленький","огромный","средний"]} ],
     phys:[ {q:"Единица силы?",a:"Ньютон",o:["Ватт","Ньютон","Джоуль","Паскаль"]},
            {q:"Формула силы?",a:"F=ma",o:["F=mv","F=ma","F=mg"]},
            {q:"Скорость света?",a:"300000 км/с",o:["150000","300000","500000"]} ],
@@ -166,13 +175,16 @@
   };
   const SCHEDULE = ['math', 'rus', 'phys', 'hist'];
 
-  let S = JSON.parse(localStorage.getItem('schoolbot_v3') || '{"coins":50,"grades":[],"lessons":0,"pendingGrade":null,"pendingSubject":null,"upgradedCount":0,"journal":{},"nextSubjectIndex":0,"breakEndTime":null}');
+  let S = JSON.parse(localStorage.getItem('schoolbot_v4') || '{"coins":50,"grades":[],"lessons":0,"pendingGrade":null,"pendingSubject":null,"upgradedCount":0,"journal":{},"nextSubjectIndex":0,"breakEndTime":null}');
   
   let breakInterval = null;
+  let lessonInterval = null;
+  let questionTimeout = null;
   let selectedPreset = 'standard';
   let cur = {};
+  let lessonTimeLeft = LESSON_DURATION;
 
-  function save() { localStorage.setItem('schoolbot_v3', JSON.stringify(S)); render(); }
+  function save() { localStorage.setItem('schoolbot_v4', JSON.stringify(S)); render(); }
   
   function render() {
     document.getElementById('coins').textContent = S.coins;
@@ -211,35 +223,93 @@
       return;
     }
     
-    const subj = SCHEDULE[S.nextSubjectIndex % SCHEDULE.length];
-    cur = { subject: subj, q: QUESTIONS[subj][Math.floor(Math.random() * QUESTIONS[subj].length)] };
+    cur.subject = SCHEDULE[S.nextSubjectIndex % SCHEDULE.length];
+    cur.grade = 3; // Начальная оценка
+    lessonTimeLeft = LESSON_DURATION;
     
-    document.getElementById('teacher').textContent = "👨‍🏫 Учитель (" + SUBJECTS[subj].name + "):";
-    document.getElementById('qtext').textContent = "❓ " + cur.q.q;
-    document.getElementById('opts').innerHTML = cur.q.o.map((o, i) => `<button class="btn" onclick="answer(${i})">${o}</button>`).join('');
-    go('scr-question');
+    document.getElementById('lessonTimer').classList.remove('hidden');
+    updateLessonTimer();
+    lessonInterval = setInterval(lessonTick, 1000);
+    scheduleRandomQuestion();
+    
+    go('scr-menu');
   }
 
-  function answer(i) {
-    const chosen = cur.q.o[i];
-    let g, fb;
-    if (chosen === cur.q.a) { g = 5; fb = "🎉 Отлично!"; }
-    else if (i === 1 || i === cur.q.o.length - 2) { g = Math.random() < 0.5 ? 3 : 4; fb = "😐 Почти!"; }
-    else { g = 2; fb = "😞 Неправильно!"; }
+  function lessonTick() {
+    lessonTimeLeft--;
+    updateLessonTimer();
+    
+    if (lessonTimeLeft <= 0) {
+      endLesson();
+    }
+  }
 
-    S.grades.push(g);
+  function updateLessonTimer() {
+    document.getElementById('timerDisplay').textContent = formatTime(lessonTimeLeft);
+  }
+
+  function scheduleRandomQuestion() {
+    const delay = 20000 + Math.random() * 20000; // 20-40 секунд
+    questionTimeout = setTimeout(() => {
+      if (lessonTimeLeft > 0) {
+        showRandomQuestion();
+      }
+    }, delay);
+  }
+
+  function showRandomQuestion() {
+    const q = QUESTIONS[cur.subject][Math.floor(Math.random() * QUESTIONS[cur.subject].length)];
+    document.getElementById('randomQText').textContent = q.q;
+    document.getElementById('randomQOpts').innerHTML = q.o.map((o, i) => 
+      `<button class="btn" onclick="answerRandom(${i}, '${q.a}', ${i === 0 || i === 1 ? 5 : 3})">${o}</button>`
+    ).join('');
+    document.getElementById('overlay').classList.remove('hidden');
+    document.getElementById('questionPopup').classList.remove('hidden');
+  }
+
+  function answerRandom(i, correct, reward) {
+    const chosen = QUESTIONS[cur.subject][0].o[i];
+    const isCorrect = chosen === correct;
+    
+    if (isCorrect) {
+      S.coins += reward;
+      cur.grade = Math.min(cur.grade + 0.5, 5);
+      alert(`✅ Правильно! +${reward}💰`);
+    } else {
+      cur.grade = Math.max(cur.grade - 0.5, 2);
+      alert(`❌ Неправильно! Оценка снижена.`);
+    }
+    
+    closeQuestion();
+    save();
+    
+    if (lessonTimeLeft > 0) {
+      scheduleRandomQuestion();
+    }
+  }
+
+  function closeQuestion() {
+    document.getElementById('overlay').classList.add('hidden');
+    document.getElementById('questionPopup').classList.add('hidden');
+  }
+
+  function endLesson() {
+    clearInterval(lessonInterval);
+    clearTimeout(questionTimeout);
+    document.getElementById('lessonTimer').classList.add('hidden');
+    
+    S.grades.push(cur.grade);
     S.lessons++;
-    S.coins += g * 3;
-    S.pendingGrade = g;
+    S.pendingGrade = cur.grade;
     S.pendingSubject = cur.subject;
     S.nextSubjectIndex++;
     save();
 
+    const fb = cur.grade >= 4 ? "🎉 Хороший урок!" : cur.grade >= 3 ? "😐 Неплохо" : "😞 Нужно стараться";
     document.getElementById('fb').textContent = fb;
-    document.getElementById('gradeBig').textContent = g;
-    document.getElementById('gradeBig').className = 'grade g' + g;
-    document.getElementById('gradeBig').classList.add('flash');
-    document.getElementById('reward').textContent = `Правильный ответ: ${cur.q.a}  •  +${g * 3}💰`;
+    document.getElementById('gradeBig').textContent = cur.grade;
+    document.getElementById('gradeBig').className = 'grade g' + Math.round(cur.grade);
+    document.getElementById('reward').textContent = `Оценка за урок: ${cur.grade}`;
     go('scr-result');
   }
 
@@ -318,23 +388,18 @@
       alert('Нет оценки для апгрейда! Сначала пройди урок.'); 
       return; 
     }
-    document.getElementById('upgradeInfo').textContent = `Твоя текущая оценка по предмету "${SUBJECTS[S.pendingSubject].name}":`;
+    document.getElementById('upgradeInfo').textContent = `Твоя текущая оценка: ${S.pendingGrade}`;
     document.getElementById('upgradeGrade').textContent = S.pendingGrade;
-    document.getElementById('upgradeGrade').className = 'grade g' + S.pendingGrade;
+    document.getElementById('upgradeGrade').className = 'grade g' + Math.round(S.pendingGrade);
 
     const box = document.getElementById('presetsBox');
     box.innerHTML = Object.entries(PRESETS).map(([key, p], i) => `
       <div class="preset ${i === 0 ? 'active' : ''}" onclick="selectPreset('${key}', this)">
         <div class="preset-name">${p.name}</div>
         <div class="preset-desc">${p.desc}</div>
-        <div class="preset-chances">
-          <span class="ch c1">+1: ${p.chances[0].w}%</span>
-          <span class="ch c2">+2: ${p.chances[1].w}%</span>
-          <span class="ch c3">+3: ${p.chances[2].w}%</span>
-        </div>
       </div>
     `).join('');
-    selectedPreset = 'standard';
+    selectedPreset = 'safe';
     go('scr-upgrade');
   }
 
@@ -354,42 +419,47 @@
     document.getElementById('spinBtn').style.display = 'none';
     
     const oldGrade = S.pendingGrade;
-    doSpin(PRESETS[selectedPreset].chances, (newG) => {
+    const preset = PRESETS[selectedPreset];
+    const chance = preset.chances[0];
+    
+    const roll = Math.random() * 100;
+    const success = roll < chance.w;
+    
+    const wheel = document.getElementById('wheel');
+    wheel.style.transition = 'none';
+    wheel.style.transform = 'rotate(0deg)';
+    
+    requestAnimationFrame(() => {
+      wheel.style.transition = 'transform 4s cubic-bezier(.15,.9,.2,1)';
+      wheel.style.transform = `rotate(${4 * 360 + (success ? 0 : 180)}deg)`;
+    });
+    
+    setTimeout(() => {
+      let newG;
+      if (success) {
+        newG = Math.min(oldGrade + chance.add, 5);
+        document.getElementById('upgradeInfo').textContent = `🎊 Успех! +${chance.add}`;
+      } else {
+        newG = Math.max(oldGrade + chance.penalty, 2);
+        document.getElementById('upgradeInfo').textContent = `😞 Проигрыш! ${chance.penalty}`;
+      }
+      
       S.grades[S.grades.length - 1] = newG;
       S.pendingGrade = newG;
       S.upgradedCount++;
       save();
       
       document.getElementById('upgradeGrade').textContent = newG;
-      document.getElementById('upgradeGrade').className = 'grade g' + newG;
+      document.getElementById('upgradeGrade').className = 'grade g' + Math.round(newG);
       document.getElementById('upgradeGrade').classList.add('flash');
-      document.getElementById('upgradeInfo').textContent = `🎊 Оценка улучшена: ${oldGrade} → ${newG}`;
       
       setTimeout(() => {
         document.getElementById('spinBtn').style.display = 'block';
         if (newG >= 5) {
-          alert('Максимальная оценка! 🏆 Перенеси её в дневник.');
+          alert('Максимальная оценка! 🏆');
         }
       }, 500);
-    });
-  }
-
-  function doSpin(chances, onResult) {
-    const total = chances.reduce((s, x) => s + x.w, 0);
-    let r = Math.random() * total, idx = 0;
-    for (let k = 0; k < chances.length; k++) {
-      if (r < chances[k].w) { idx = k; break; }
-      r -= chances[k].w;
-    }
-    const newG = Math.min(S.pendingGrade + chances[idx].add, 5);
-    const centers = [60, 180, 300];
-    const rot = 4 * 360 + (360 - centers[idx]);
-    const wheel = document.getElementById('wheel');
-    requestAnimationFrame(() => {
-      wheel.style.transition = 'transform 4s cubic-bezier(.15,.9,.2,1)';
-      wheel.style.transform = `rotate(${rot}deg)`;
-    });
-    setTimeout(() => onResult(newG), 4100);
+    }, 4100);
   }
 
   function showJournal() {
@@ -405,7 +475,7 @@
         html += `<div class="journal-subj">
           <h3>${SUBJECTS[sub].icon} ${SUBJECTS[sub].name} <span style="color:#aeb4c4;font-weight:400;font-size:13px">• средний балл: ${avg}</span></h3>
           <div class="journal-grades">
-            ${grades.map(g => `<div class="jg g${g.grade}" title="${g.date}">${g.grade}</div>`).join('')}
+            ${grades.map(g => `<div class="jg g${Math.round(g.grade)}" title="${g.date}">${g.grade}</div>`).join('')}
           </div>
         </div>`;
       });
